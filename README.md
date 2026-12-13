@@ -1,5 +1,20 @@
 # Playwright by Zippy
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/allure-charts-overview.png"><img src="docs/screenshots/allure-charts-overview.png" width="400" alt="Allure overview and test history charts"></a><br>Test history and results charts</td>
+    <td align="center" valign="top"><a href="docs/screenshots/allure-stability-charts.png"><img src="docs/screenshots/allure-stability-charts.png" width="400" alt="Allure stability, duration, and testing pyramid charts"></a><br>Stability and duration charts</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/allure-api-test-details.png"><img src="docs/screenshots/allure-api-test-details.png" width="400" alt="Allure API test details with formatted response JSON"></a><br>API test details</td>
+    <td align="center" valign="top"><a href="docs/screenshots/allure-ui-test-details.png"><img src="docs/screenshots/allure-ui-test-details.png" width="400" alt="Allure UI test details with named actions and expectations"></a><br>UI test details</td>
+  </tr>
+</table>
+
+## About
+
 Playwright framework with progressive test patterns (basic to advanced). Tests [QuickPizza](https://quickpizza.grafana.com) using API, UI, data-driven patterns, and AI-powered generation with [Playwright Test Agents](https://playwright.dev/docs/test-agents) and [Playwright MCP Server](https://github.com/microsoft/playwright-mcp).
 
 **New to Playwright?** Start with this official introduction video:
