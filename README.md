@@ -1,5 +1,15 @@
 # Playwright by Zippy
 
+## About
+
+Playwright framework with progressive test patterns (basic to advanced). Tests [QuickPizza](https://quickpizza.grafana.com) using API, UI, data-driven patterns, and AI-powered generation with [Playwright Test Agents](https://playwright.dev/docs/test-agents) and [Playwright MCP Server](https://github.com/microsoft/playwright-mcp).
+
+**New to Playwright?** Start with this official introduction video:
+
+<a href="https://www.youtube.com/watch?v=WvsLGZnHmzw">
+  <img src="https://img.youtube.com/vi/WvsLGZnHmzw/maxresdefault.jpg" width="400" alt="Playwright Introduction">
+</a>
+
 ## Screenshots
 
 <table>
@@ -12,16 +22,6 @@
     <td align="center" valign="top"><a href="docs/screenshots/allure-ui-test-details.png"><img src="docs/screenshots/allure-ui-test-details.png" width="400" alt="Allure UI test details with named actions and expectations"></a><br>UI test details</td>
   </tr>
 </table>
-
-## About
-
-Playwright framework with progressive test patterns (basic to advanced). Tests [QuickPizza](https://quickpizza.grafana.com) using API, UI, data-driven patterns, and AI-powered generation with [Playwright Test Agents](https://playwright.dev/docs/test-agents) and [Playwright MCP Server](https://github.com/microsoft/playwright-mcp).
-
-**New to Playwright?** Start with this official introduction video:
-
-<a href="https://www.youtube.com/watch?v=WvsLGZnHmzw">
-  <img src="https://img.youtube.com/vi/WvsLGZnHmzw/maxresdefault.jpg" width="400" alt="Playwright Introduction">
-</a>
 
 ## Run with Docker
 
