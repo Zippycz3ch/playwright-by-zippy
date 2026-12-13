@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
-import * as allure from 'allure-js-commons';
 import { getBaseURL } from '../../../config';
+import { reportRequest, reportResponse } from './reporting';
 
 export interface ApiResult {
     status: number;
@@ -21,21 +21,14 @@ export function request(endpoint: string, { method = 'GET', token, body }: Reque
         if (body !== undefined) headers.set('Content-Type', 'application/json');
 
         const url = `${getBaseURL()}${endpoint}`;
-        await allure.step('Request metadata', async (step) => {
-            await step.parameter('URL', url);
-        });
+        await reportRequest(url, method, headers, body);
 
         const start = performance.now();
         const response = await fetch(url, { method, headers, body: JSON.stringify(body) });
         const durationMs = performance.now() - start;
         const status = response.status;
 
-        // Log metadata only; user requests and responses may contain credentials.
-        await allure.step('Response metadata', async (step) => {
-            await step.parameter('Status', String(status));
-            await step.parameter('Duration', `${Math.round(durationMs)} ms`);
-            await step.parameter('Content-Type', response.headers.get('content-type') ?? '(none)');
-        });
+        await reportResponse(url, response, durationMs);
 
         const contentType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
         const data: unknown = contentType === 'application/json' ? await response.json() : await response.text();

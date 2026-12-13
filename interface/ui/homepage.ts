@@ -1,10 +1,35 @@
 import type { Page } from '@playwright/test';
+import { uiStep } from './step';
 
 export class QuickPizzaHomepage {
     constructor(private readonly page: Page) {}
 
     navigate() {
-        return this.page.goto('/');
+        return uiStep('Open the homepage', () => this.page.goto('/'));
+    }
+
+    openLoginPage() {
+        return uiStep('Open the login page from the header', () => this.loginLink.click());
+    }
+
+    openProfilePage() {
+        return uiStep('Open the profile page from the header', () => this.profileLink.click());
+    }
+
+    openAdminPage() {
+        return uiStep('Open the admin page from the footer', () => this.adminLink.click());
+    }
+
+    requestRecommendation() {
+        return uiStep('Click "Pizza, Please!" to request a recommendation', () => this.pizzaButton.click());
+    }
+
+    loveRecommendation() {
+        return uiStep('Rate the recommendation with "Love it!"', () => this.loveItButton.click());
+    }
+
+    declineRecommendation() {
+        return uiStep('Decline the recommendation with "No thanks"', () => this.noThanksButton.click());
     }
 
     get logo() {
@@ -67,10 +92,12 @@ export class QuickPizzaHomepage {
         return this.page.getByRole('checkbox', { name: 'Advanced', exact: true });
     }
 
-    async enableAdvancedOptions() {
-        if (!(await this.advancedToggle.isChecked())) {
-            await this.page.getByText('Advanced', { exact: true }).click();
-        }
+    enableAdvancedOptions() {
+        return uiStep('Enable advanced options', async () => {
+            if (!(await this.advancedToggle.isChecked())) {
+                await this.page.getByText('Advanced', { exact: true }).click();
+            }
+        });
     }
 
     get vegetarianCheckbox() {

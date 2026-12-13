@@ -11,6 +11,7 @@ Standalone example that uses the shared target, demo token, and response schema 
 - Response time assertion
 - JSON schema validation directly with AJV
 - Playwright steps visible in the Allure report
+- Shared reporting helpers for named request/response steps and body attachments; transport and assertions remain standalone
 
 ## Purpose
 

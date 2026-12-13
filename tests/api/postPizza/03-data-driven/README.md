@@ -9,6 +9,7 @@ Data-driven tests using external test case definitions.
 
 Each test case includes:
 
+- Allure severity
 - Optional request body (restrictions)
 - Optional validation function
 
@@ -33,6 +34,7 @@ Add to `pizzaExpectations` array in `pizzaExpectations.ts`:
 ```typescript
 {
     name: 'Your test name',
+    severity: 'normal',
     restrictions: { /* restrictions */ },
     validate: (data) => { /* assertions */ }
 }

@@ -2,7 +2,7 @@ node_modules
 dist
 build
 allure-results
-playwright-report
+allure-report
 results
 test-results
 certs

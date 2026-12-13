@@ -103,17 +103,32 @@ npm run test -- --project=API
 
 ## Test Reports
 
-Playwright reports progress in the terminal and writes raw Allure results. Generate a standalone HTML report with [Allure 3](https://allurereport.org/docs/v3/) (no Java required):
+[Allure 3](https://allurereport.org/docs/v3/) is the test report. It runs on Node and does not require Java.
 
 ```bash
-# Docker run
-TEST_ARTIFACTS_DIR=results npx --yes allure@3.34.1 generate
+# Generate and open the host report
+npm run report
 
-# Host run
-npx --yes allure@3.34.1 generate
+# Generate without opening
+npm run report:generate
+
+# Use Docker test artifacts
+TEST_ARTIFACTS_DIR=results npm run report
 ```
 
-Open `results/allure-report/index.html` for a Docker run, or `allure-report/index.html` for a host run. Allure appends raw results across runs. Move or remove the previous `allure-results` directory before running tests if you want the report to contain only the latest run.
+Reports are written to `allure-report/` (host) or `results/allure-report/` (Docker).
+
+Each test has a severity and behavior labels (`epic`, `feature`, `story`, and `layer`) to populate the charts. API tests use the `integration` layer; browser tests use `e2e`. The environment comes from `ENV`, or is `CUSTOM` when `QUICKPIZZA_BASE_URL` is set.
+
+API request and response bodies are attached as formatted JSON; account credentials are redacted. UI actions and expectations use named steps.
+
+### Report history
+
+Generate a report after each test run. The first run establishes the baseline; later runs build the trends. Keep the history file, but move or remove old `allure-results` before running tests again to avoid counting old results as retries.
+
+Some charts need multiple runs to show trends. Status transitions need a test status change; the status age pyramid only shows failed, broken, or skipped tests.
+
+To reopen a report without adding a history entry, run `npm exec -- allure open` (add `TEST_ARTIFACTS_DIR=results` for Docker artifacts).
 
 ## Environment Configuration
 

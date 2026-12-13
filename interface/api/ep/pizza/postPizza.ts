@@ -10,7 +10,7 @@ function requestPizza(body: PizzaRestrictions, token?: string) {
 }
 
 export async function postPizza(token: string, restrictions: PizzaRestrictions = {}) {
-    return checkResponse(await requestPizza(restrictions, token), 200, 1600, validatePizza);
+    return checkResponse(await requestPizza(restrictions, token), 200, 1600, validatePizza, 'pizza recommendation');
 }
 
 export async function expectPizzaUnauthorized(restrictions: PizzaRestrictions = {}) {

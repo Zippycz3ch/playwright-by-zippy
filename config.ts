@@ -17,6 +17,10 @@ export const getCurrentEnvironment = (): 'LOCAL' | 'PROD' => {
     return env;
 };
 
+// Report environment: QUICKPIZZA_BASE_URL takes precedence over ENV, so label it separately.
+export const getReportEnvironment = (): 'LOCAL' | 'PROD' | 'CUSTOM' =>
+    process.env.QUICKPIZZA_BASE_URL === undefined ? getCurrentEnvironment() : 'CUSTOM';
+
 export const getBaseURL = (): string => {
     const override = process.env.QUICKPIZZA_BASE_URL;
     if (override === undefined) {

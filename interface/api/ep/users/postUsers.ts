@@ -11,8 +11,8 @@ function requestUserCreation(body: CreateUserRequest) {
 }
 
 export async function postUsers(credentials: CreateUserRequest) {
-    const user = await checkResponse(await requestUserCreation(credentials), 201, 1600, validateUser);
-    expect(user.username).toBe(credentials.username);
+    const user = await checkResponse(await requestUserCreation(credentials), 201, 1600, validateUser, 'created user');
+    expect(user.username, 'Created account must use the requested username').toBe(credentials.username);
     return user;
 }
 
@@ -21,7 +21,7 @@ export async function expectUserCreationError(credentials: CreateUserRequest, ex
     if (expected.status === 500) {
         await checkStatus(result, 500, 1600);
     } else {
-        const { error } = await checkResponse(result, 400, 800, validateError);
-        expect(error).toBe(expected.message);
+        const { error } = await checkResponse(result, 400, 800, validateError, 'API error');
+        expect(error, 'Validation error must explain why the account cannot be created').toBe(expected.message);
     }
 }

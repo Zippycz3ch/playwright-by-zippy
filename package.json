@@ -5,7 +5,9 @@
   "description": "Playwright API, browser, and scenario tests for QuickPizza",
   "scripts": {
     "test": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "report": "npm run report:generate -- --open",
+    "report:generate": "allure generate --clean"
   },
   "license": "ISC",
   "type": "commonjs",
@@ -15,6 +17,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "@types/node": "^24.19.5",
+    "allure": "3.34.1",
     "allure-js-commons": "^3.16.0",
     "allure-playwright": "^3.16.0",
     "dotenv": "^18.0.10",

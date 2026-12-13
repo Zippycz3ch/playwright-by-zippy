@@ -1,0 +1,12 @@
+.git
+.github
+.vscode
+.env
+.env.*
+node_modules
+allure-results
+allure-report
+test-results
+results
+browsers
+tests/dist

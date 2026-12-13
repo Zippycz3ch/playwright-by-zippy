@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { config } from 'dotenv';
-import { getBaseURL } from './config';
+import { getBaseURL, getReportEnvironment } from './config';
 
 const { error } = config({ path: path.resolve(__dirname, '.env'), quiet: true });
 if (error && (!('code' in error) || error.code !== 'ENOENT')) {
@@ -20,7 +20,12 @@ export default defineConfig({
   workers: ci ? 1 : undefined,
   reporter: [
     ['line'],
-    ['allure-playwright', { detail: true, resultsDir: path.join(artifactsDir, 'allure-results') }]
+    ['allure-playwright', {
+      detail: false,
+      reportMatchers: true,
+      resultsDir: path.join(artifactsDir, 'allure-results'),
+      globalLabels: { environment: getReportEnvironment() }
+    }]
   ],
   use: {
     baseURL: getBaseURL(),

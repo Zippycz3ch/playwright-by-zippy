@@ -10,7 +10,7 @@ function requestLogin(body: CreateUserRequest) {
 }
 
 export async function postUsersTokenLogin(credentials: CreateUserRequest) {
-    return checkResponse(await requestLogin(credentials), 200, 1600, validateLogin);
+    return checkResponse(await requestLogin(credentials), 200, 1600, validateLogin, 'login token');
 }
 
 export async function expectLoginUnauthorized(credentials: CreateUserRequest) {
