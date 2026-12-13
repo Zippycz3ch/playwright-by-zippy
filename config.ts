@@ -10,11 +10,23 @@ export const CONFIG = {
 
 // Get the current environment from .env file (defaults to PROD)
 export const getCurrentEnvironment = (): 'LOCAL' | 'PROD' => {
-    return (process.env.ENV as 'LOCAL' | 'PROD') || 'PROD';
+    const env = process.env.ENV ?? 'PROD';
+    if (env !== 'LOCAL' && env !== 'PROD') {
+        throw new Error('ENV must be LOCAL or PROD.');
+    }
+    return env;
 };
 
-// Get the base URL for the current environment
 export const getBaseURL = (): string => {
-    const env = getCurrentEnvironment();
-    return CONFIG.URLS[env];
+    const override = process.env.QUICKPIZZA_BASE_URL;
+    if (override === undefined) {
+        return CONFIG.URLS[getCurrentEnvironment()];
+    }
+
+    const url = URL.parse(override);
+    if (!url || !['http:', 'https:'].includes(url.protocol) ||
+        url.pathname !== '/' || url.search || url.hash || url.username || url.password) {
+        throw new Error('QUICKPIZZA_BASE_URL must be an HTTP or HTTPS origin.');
+    }
+    return url.origin;
 };

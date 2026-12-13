@@ -1,7 +1,12 @@
-export interface Ingredient {
-    id: number;
+interface CatalogItem {
+    ID: number;
     name: string;
     caloriesPerSlice: number;
+}
+
+export type Dough = CatalogItem;
+
+export interface Ingredient extends CatalogItem {
     vegetarian: boolean;
 }
 
@@ -9,11 +14,7 @@ export interface PizzaResponse {
     pizza: {
         id: number;
         name: string;
-        dough: {
-            id: number;
-            name: string;
-            caloriesPerSlice: number;
-        };
+        dough: Dough;
         ingredients: Ingredient[];
         tool: string;
     };

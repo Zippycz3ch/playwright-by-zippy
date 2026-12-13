@@ -5,4 +5,5 @@ export interface PizzaRestrictions {
     excludedTools?: string[];
     maxNumberOfToppings?: number;
     minNumberOfToppings?: number;
+    customName?: string;
 }

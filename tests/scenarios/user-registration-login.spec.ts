@@ -1,68 +1,53 @@
-import { test, expect } from '@playwright/test';
 import * as allure from 'allure-js-commons';
-import { setupNewUser, DEFAULT_USERNAME, DEFAULT_PASSWORD } from '../../interface/api/actions/userHelpers';
-import { postUsersTokenLogin } from '../../interface/api/ep/users/postUsersTokenLogin';
-import { QuickPizzaLoginPage } from '../../interface/ui/loginpage';
+import { demoCredentials, setupNewUser, uniqueUsername } from '../../interface/api/actions/userHelpers';
+import { expectLoginUnauthorized, postUsersTokenLogin } from '../../interface/api/ep/users/postUsersTokenLogin';
+import { test, expect } from '../fixtures/quickpizza';
 
-test.describe("User Registration and Login Scenario", { tag: ["@scenario"] }, () => {
+const rejectedCredentials = [
+    { description: 'an unknown username', getUsername: async () => uniqueUsername() },
+    { description: 'a wrong password for a registered user', getUsername: async () => (await setupNewUser()).username }
+];
 
-    test("Login with default user via API", async () => {
-        allure.severity('critical');
-        await test.step('Login via API with default user', async () => {
-            await postUsersTokenLogin({ username: DEFAULT_USERNAME, password: DEFAULT_PASSWORD });
-        });
+test.describe('User registration and login', { tag: '@scenario' }, () => {
+    test.beforeEach(async () => {
+        await allure.severity('critical');
     });
 
-    test("Login with default user via UI", async ({ page }) => {
-        allure.severity('critical');
-        await test.step('Login via UI with default user', async () => {
-            const loginPage = new QuickPizzaLoginPage(page);
+    test('Logs in with the demo account via API', async () => {
+        await postUsersTokenLogin(demoCredentials);
+    });
+
+    test('Logs in with the demo account via UI', async ({ loginPage }) => {
+        await loginPage.navigate();
+        await loginPage.signIn(demoCredentials);
+        await loginPage.expectSignedIn();
+    });
+
+    test('Registers a new user and logs in via API', async () => {
+        const credentials = await setupNewUser();
+        await postUsersTokenLogin(credentials);
+    });
+
+    test('Registers a new user and logs in via UI', async ({ loginPage }) => {
+        const credentials = await setupNewUser();
+        await loginPage.navigate();
+        await loginPage.signIn(credentials);
+        await loginPage.expectSignedIn();
+    });
+
+    for (const { description, getUsername } of rejectedCredentials) {
+        test(`Rejects ${description} via API`, async () => {
+            await expectLoginUnauthorized({ username: await getUsername(), password: 'wrong-password' });
+        });
+
+        test(`Rejects ${description} via UI and keeps the login form`, async ({ loginPage }) => {
+            const username = await getUsername();
             await loginPage.navigate();
-            await loginPage.login(DEFAULT_USERNAME, DEFAULT_PASSWORD);
+            await loginPage.signIn({ username, password: 'wrong-password' });
+
+            await expect(loginPage.unauthorizedMessage).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
+            await expect(loginPage.logoutButton).toBeHidden();
         });
-    });
-
-    test("Create new user and login via API", async () => {
-        allure.severity('critical');
-        const { username, password } = await setupNewUser();
-
-        await test.step('Login via API with new user', async () => {
-            await postUsersTokenLogin({ username, password });
-        });
-    });
-
-    test("Create new user and login via UI", async ({ page }) => {
-        allure.severity('critical');
-        const { username, password } = await setupNewUser();
-
-        await test.step('Login via UI with new user', async () => {
-            const loginPage = new QuickPizzaLoginPage(page);
-            await loginPage.navigate();
-            await loginPage.login(username, password);
-        });
-    });
-
-    test("Failed login with invalid credentials via API", async () => {
-        allure.severity('critical');
-        await test.step('Attempt login via API with invalid credentials', async () => {
-            await postUsersTokenLogin({ username: 'nonexistent_user', password: 'wrong_password' }, '401');
-        });
-    });
-
-    test("Failed login with invalid credentials via UI", async ({ page }) => {
-        allure.severity('critical');
-        const loginPage = new QuickPizzaLoginPage(page);
-
-        await test.step('Navigate to login page', async () => {
-            await loginPage.navigate();
-        });
-
-        await test.step('Attempt login with invalid credentials', async () => {
-            await loginPage.loginWithInvalidCredentials('nonexistent_user', 'wrong_password');
-        });
-
-        await test.step('Close page', async () => {
-            await page.close();
-        });
-    });
+    }
 });

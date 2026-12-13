@@ -1,35 +1,18 @@
-import { schema } from "../../schemas/pizza";
-import { sendRequestAsync } from "../../common/sendRequestAsync";
-import { getRequestHeader } from "../../common/headers";
-import { UserData } from "../../models/UserData";
-import { PizzaRestrictions } from "../../models/PizzaRestrictions";
-import { check200, check401, Duration } from "../../common/checks";
+import { checkResponse, checkUnauthorized, compileSchema } from '../../common/checks';
+import { request } from '../../common/request';
+import type { PizzaRestrictions } from '../../models/PizzaRestrictions';
+import { pizzaSchema } from '../../schemas/pizza';
 
-export async function postPizza(
-    userData: UserData,
-    restrictions?: PizzaRestrictions,
-    context: '200' | '401' = '200'
-) {
-    const endpoint = 'api/pizza';
-    const method = 'POST';
-    const headers = getRequestHeader(userData);
-    const body = restrictions || {};
+const validatePizza = compileSchema(pizzaSchema);
 
-    const result = await sendRequestAsync(
-        method,
-        endpoint,
-        headers,
-        body
-    );
+function requestPizza(body: PizzaRestrictions, token?: string) {
+    return request('/api/pizza', { method: 'POST', token, body });
+}
 
-    switch (context) {
-        case '200':
-            check200(result, schema, Duration.medium);
-            break;
-        case '401':
-            check401(result);
-            break;
-    }
+export async function postPizza(token: string, restrictions: PizzaRestrictions = {}) {
+    return checkResponse(await requestPizza(restrictions, token), 200, 1600, validatePizza);
+}
 
-    return result;
+export async function expectPizzaUnauthorized(restrictions: PizzaRestrictions = {}) {
+    await checkUnauthorized(await requestPizza(restrictions));
 }

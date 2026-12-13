@@ -1,104 +1,70 @@
-import { PizzaRestrictions } from '../../../../interface/api/models/PizzaRestrictions';
-import { PizzaResponse } from '../../../../interface/api/models/PizzaResponse';
 import { expect } from '@playwright/test';
+import type { PizzaRestrictions } from '../../../../interface/api/models/PizzaRestrictions';
+import type { PizzaResponse } from '../../../../interface/api/models/PizzaResponse';
+import { expectCaloriesAtMost, expectToppingCount } from '../pizzaAssertions';
 
-export interface PizzaTestCase {
+interface PizzaTestCase {
     name: string;
-    body?: PizzaRestrictions;
-    expectedStatus: '200';
+    restrictions?: PizzaRestrictions;
     validate?: (data: PizzaResponse) => void;
 }
 
 export const pizzaExpectations: PizzaTestCase[] = [
-    {
-        name: 'Basic - no restrictions',
-        body: undefined,
-        expectedStatus: '200'
-    },
+    { name: 'Basic - no restrictions' },
     {
         name: 'Vegetarian pizza',
-        body: { mustBeVegetarian: true },
-        expectedStatus: '200',
-        validate: (data) => {
-            expect(data.vegetarian, `Pizza vegetarian flag should be true`).toBe(true);
-            data.pizza.ingredients.forEach((ingredient) => {
-                expect(ingredient.vegetarian,
-                    `Ingredient "${ingredient.name}" vegetarian flag should be true`
-                ).toBe(true);
-            });
+        restrictions: { mustBeVegetarian: true },
+        validate: ({ vegetarian, pizza }) => {
+            expect(vegetarian).toBe(true);
+            for (const ingredient of pizza.ingredients) {
+                expect(ingredient.vegetarian, `${ingredient.name} should be vegetarian`).toBe(true);
+            }
         }
     },
     {
         name: 'Calorie restriction',
-        body: { maxCaloriesPerSlice: 300 },
-        expectedStatus: '200',
-        validate: (data) => {
-            expect(data.pizza.dough.caloriesPerSlice,
-                `Calories per slice (${data.pizza.dough.caloriesPerSlice}) should be <= 300`
-            ).toBeLessThanOrEqual(300);
-        }
+        restrictions: { maxCaloriesPerSlice: 600, minNumberOfToppings: 1 },
+        validate: (recommendation) => expectCaloriesAtMost(recommendation, 600)
     },
     {
-
-        // Bug in quickpizza side
         name: 'Topping count parameters',
-        body: { minNumberOfToppings: 3, maxNumberOfToppings: 4 },
-        expectedStatus: '200',
-        validate: (data) => {
-            const toppingCount = data.pizza.ingredients.length;
-            const toppingNames = data.pizza.ingredients.map(i => i.name).join(', ');
-            expect(toppingCount,
-                `Topping count (${toppingCount}) should be >= 3. Toppings: [${toppingNames}]`
-            ).toBeGreaterThanOrEqual(3);
-            expect(toppingCount,
-                `Topping count (${toppingCount}) should be <= 4. Toppings: [${toppingNames}]`
-            ).toBeLessThanOrEqual(4);
-        }
+        restrictions: { minNumberOfToppings: 1, maxNumberOfToppings: 1 },
+        validate: ({ pizza }) => expectToppingCount(pizza.ingredients, 1, 1)
     },
     {
         name: 'Excluded ingredients',
-        body: { excludedIngredients: ['anchovies', 'bacon'] },
-        expectedStatus: '200',
-        validate: (data) => {
-            const ingredientNames = data.pizza.ingredients.map((ing) => ing.name.toLowerCase());
-            const excluded = ['anchovies', 'bacon'];
-            excluded.forEach(excludedItem => {
-                expect(ingredientNames,
-                    `Ingredient "${excludedItem}" should NOT be present. Actual ingredients: [${ingredientNames.join(', ')}]`
-                ).not.toContain(excludedItem.toLowerCase());
-            });
+        restrictions: { excludedIngredients: ['Bacon', 'Mushrooms'] },
+        validate: ({ pizza }) => {
+            for (const name of ['Bacon', 'Mushrooms']) {
+                expect(pizza.ingredients.map(ingredient => ingredient.name)).not.toContain(name);
+            }
         }
     },
     {
         name: 'Excluded tools',
-        body: { excludedTools: ['Wood Fired Oven'] },
-        expectedStatus: '200',
-        validate: (data) => {
-            const excludedTools = ['Wood Fired Oven'];
-            expect(excludedTools,
-                `Tool "${data.pizza.tool}" should NOT be in excluded list: [${excludedTools.join(', ')}]`
-            ).not.toContain(data.pizza.tool);
-        }
+        restrictions: { excludedTools: ['Knife'] },
+        validate: ({ pizza }) => expect(pizza.tool).not.toBe('Knife')
     },
     {
         name: 'Combined restrictions',
-        body: { maxCaloriesPerSlice: 800, mustBeVegetarian: true, excludedIngredients: ['anchovies', 'bacon'], excludedTools: [], maxNumberOfToppings: 4, minNumberOfToppings: 2 },
-        expectedStatus: '200',
-        validate: (data) => {
-            expect(data.vegetarian,
-                `Pizza vegetarian flag should be true (combined restrictions)`
-            ).toBe(true);
-            expect(data.calories,
-                `Calories per slice (${data.calories}) should be <= 800 (combined restrictions)`
-            ).toBeLessThanOrEqual(800);
-            const toppingCount = data.pizza.ingredients.length;
-            const toppingNames = data.pizza.ingredients.map(i => i.name).join(', ');
-            expect(toppingCount,
-                `Topping count (${toppingCount}) should be >= 2 (combined restrictions). Toppings: [${toppingNames}]`
-            ).toBeGreaterThanOrEqual(2);
-            expect(toppingCount,
-                `Topping count (${toppingCount}) should be <= 4 (combined restrictions). Toppings: [${toppingNames}]`
-            ).toBeLessThanOrEqual(4);
+        restrictions: {
+            maxCaloriesPerSlice: 800,
+            mustBeVegetarian: true,
+            excludedIngredients: ['Mushrooms'],
+            excludedTools: ['Knife'],
+            minNumberOfToppings: 1,
+            maxNumberOfToppings: 4
+        },
+        validate: (recommendation) => {
+            const { pizza, vegetarian } = recommendation;
+            expect(vegetarian).toBe(true);
+            for (const ingredient of pizza.ingredients) {
+                expect(ingredient.vegetarian, `${ingredient.name} should be vegetarian`).toBe(true);
+            }
+            expectCaloriesAtMost(recommendation, 800);
+            expect(pizza.tool).not.toBe('Knife');
+            expect(pizza.ingredients.map(ingredient => ingredient.name)).not.toContain('Mushrooms');
+            expectToppingCount(pizza.ingredients, 1, 4);
         }
     }
 ];

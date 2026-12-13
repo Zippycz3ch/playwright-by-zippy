@@ -1,85 +1,35 @@
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
 import { config } from 'dotenv';
-import * as path from 'path';
-config({ path: path.resolve(__dirname, '.env') });
+import { getBaseURL } from './config';
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+const { error } = config({ path: path.resolve(__dirname, '.env'), quiet: true });
+if (error && (!('code' in error) || error.code !== 'ENOENT')) {
+  throw error;
+}
+
+const artifactsDir = path.resolve(__dirname, process.env.TEST_ARTIFACTS_DIR ?? '.');
+const ci = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: './tests',
-  /* Run tests in files in parallel */
+  outputDir: path.join(artifactsDir, 'test-results'),
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
-  forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
+  forbidOnly: ci,
+  retries: ci ? 2 : 0,
+  workers: ci ? 1 : undefined,
   reporter: [
-    ["line"],
-    ["allure-playwright", {
-      detail: true,
-    }]
-  ],  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-    // baseURL: 'http://localhost:3000',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on',
-    video: 'on',
-  },
-
-  /* Configure projects for major browsers */
-  projects: [
-    {
-      name: "API",
-      testDir: "./tests/api",
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "UI",
-      testDir: "./tests/ui",
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "Scenarios",
-      testDir: "./tests/scenarios",
-      use: { ...devices["Desktop Chrome"] },
-    },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
+    ['line'],
+    ['allure-playwright', { detail: true, resultsDir: path.join(artifactsDir, 'allure-results') }]
   ],
-
-  /* Run your local dev server before starting the tests */
-  // webServer: {
-  //   command: 'npm run start',
-  //   url: 'http://localhost:3000',
-  //   reuseExistingServer: !process.env.CI,
-  // },
+  use: {
+    baseURL: getBaseURL(),
+    trace: 'on',
+    video: 'on'
+  },
+  projects: [
+    { name: 'API', testDir: './tests/api' },
+    { name: 'UI', testDir: './tests/ui', use: devices['Desktop Chrome'] },
+    { name: 'Scenarios', testDir: './tests/scenarios', use: devices['Desktop Chrome'] }
+  ]
 });

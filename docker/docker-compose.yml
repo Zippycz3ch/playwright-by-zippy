@@ -1,6 +1,39 @@
+name: playwright-by-zippy
+
 services:
   quickpizza:
-    image: ghcr.io/grafana/quickpizza-local:latest
-    container_name: quickpizza
+    image: ghcr.io/grafana/quickpizza-local:0.15.32
     ports:
-      - "3333:3333"
+      - "127.0.0.1:${QUICKPIZZA_PORT:-3333}:3333"
+
+  playwright:
+    profiles: ["test"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    depends_on:
+      - quickpizza
+    init: true
+    shm_size: "1gb"
+    user: "${PLAYWRIGHT_UID:-1000}:${PLAYWRIGHT_GID:-1000}"
+    environment:
+      HOME: /tmp
+      CI: ${CI:-}
+      QUICKPIZZA_BASE_URL: http://quickpizza:3333
+      QUICKPIZZA_API_TOKEN:
+      TEST_ARTIFACTS_DIR: /artifacts
+    volumes:
+      - type: bind
+        source: ../results
+        target: /artifacts
+        bind:
+          create_host_path: false
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        curl --fail --silent --show-error --retry 20 --retry-connrefused \
+          --retry-delay 1 --retry-max-time 30 --max-time 5 \
+          "$$QUICKPIZZA_BASE_URL/ready" > /dev/null
+        exec npm test -- "$$@"
+      - playwright

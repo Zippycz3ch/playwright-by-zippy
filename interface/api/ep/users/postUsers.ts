@@ -1,40 +1,27 @@
-import { sendRequestAsync } from "../../common/sendRequestAsync";
-import { check201, check400, check401, check403, Duration } from "../../common/checks";
-import { schema } from "../../schemas/user";
-import { CreateUserRequest, CreateUserResponse } from "../../models/UserData";
-import { getPublicHeader } from "../../common/headers";
+import { expect } from '@playwright/test';
+import { checkResponse, checkStatus, compileSchema, validateError } from '../../common/checks';
+import { request } from '../../common/request';
+import type { CreateUserRequest } from '../../models/UserData';
+import { userSchema } from '../../schemas/user';
 
-export async function postUsers(userData: CreateUserRequest, context: '201' | '400' | '401' | '403' | '500' = '201') {
-    const endpoint = '/api/users';
-    const method = 'POST';
-    const headers = getPublicHeader();
-    const body = userData;
+const validateUser = compileSchema(userSchema);
 
-    const result = await sendRequestAsync(
-        method,
-        endpoint,
-        headers,
-        body
-    );
+function requestUserCreation(body: CreateUserRequest) {
+    return request('/api/users', { method: 'POST', body });
+}
 
-    switch (context) {
-        case '201':
-            check201(result, schema, Duration.medium);
-            break;
-        case '400':
-            check400(result);
-            break;
-        case '401':
-            check401(result);
-            break;
-        case '403':
-            check403(result);
-            break;
-        case '500':
-            // Server error - no specific validation, just return result
-            // This case documents server crash scenarios (e.g., very long password)
-            break;
+export async function postUsers(credentials: CreateUserRequest) {
+    const user = await checkResponse(await requestUserCreation(credentials), 201, 1600, validateUser);
+    expect(user.username).toBe(credentials.username);
+    return user;
+}
+
+export async function expectUserCreationError(credentials: CreateUserRequest, expected: { status: 400; message: string } | { status: 500 }) {
+    const result = await requestUserCreation(credentials);
+    if (expected.status === 500) {
+        await checkStatus(result, 500, 1600);
+    } else {
+        const { error } = await checkResponse(result, 400, 800, validateError);
+        expect(error).toBe(expected.message);
     }
-
-    return result;
 }

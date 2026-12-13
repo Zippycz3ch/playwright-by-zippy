@@ -8,20 +8,36 @@ Playwright framework with progressive test patterns (basic to advanced). Tests [
   <img src="https://img.youtube.com/vi/WvsLGZnHmzw/maxresdefault.jpg" width="400" alt="Playwright Introduction">
 </a>
 
-## Prerequisites
+## Run with Docker
 
-- [Node.js & npm](https://nodejs.org/)
-- [Java](https://ninite.com/adoptjavax17/) (for Allure reports)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (optional, for local QuickPizza)
-- [VS Code](https://code.visualstudio.com/)
-- [Playwright Test for VS Code](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright)
-- [GitHub Copilot](https://github.com/features/copilot/plans) (free plan sufficient, required for AI Agents and MCP only)
-
-## Installation
+Install [Docker with Compose](https://docs.docker.com/compose/install/). From the repository root:
 
 ```bash
-npm install
-npx playwright install
+mkdir -p results
+PLAYWRIGHT_UID=$(id -u) PLAYWRIGHT_GID=$(id -g) \
+  docker compose -f docker/docker-compose.yml run --build --rm playwright
+```
+
+Compose starts QuickPizza, then the runner waits for it to respond before running the API, UI, and Scenarios projects. The runner exits with Playwright's status. Allure results persist in `results/allure-results/`, with traces and videos in `results/test-results/`.
+
+Append Playwright arguments after `playwright`, for example `--project=UI` or `--workers=2`. If host port 3333 is in use, prefix the Compose command with `QUICKPIZZA_PORT=3334`; the runner still uses the internal port 3333.
+
+To stop QuickPizza and remove the Compose network (without deleting reports):
+
+```bash
+docker compose -f docker/docker-compose.yml down
+```
+
+When upgrading `@playwright/test`, update the Playwright image tag in [docker/Dockerfile](docker/Dockerfile) to the same version so the bundled browsers match.
+
+## Local installation
+
+For host-based runs, install [Node.js 24 LTS and npm](https://nodejs.org/). [VS Code](https://code.visualstudio.com/) and the [Playwright Test extension](https://marketplace.visualstudio.com/items?itemName=ms-playwright.playwright) are optional. [GitHub Copilot](https://github.com/features/copilot/plans) is only needed for the AI integration.
+
+```bash
+npm ci
+npx playwright install chromium
+npm run typecheck
 ```
 
 ## Technologies
@@ -33,11 +49,7 @@ npx playwright install
 
 ## AI Integration (Optional)
 
-**[Playwright Test Agents](https://playwright.dev/docs/test-agents)** - Generate, plan, and execute tests from specifications in `specs/`.
-
-```bash
-npm install -D @playwright/test-agents
-```
+**[Playwright Test Agents](https://playwright.dev/docs/test-agents)** - Generate, plan, and execute tests from specifications in `specs/`. The repo includes VS Code agent definitions in [.github/agents](.github/agents); no extra npm package is needed.
 
 **[Playwright MCP Server](https://github.com/microsoft/playwright-mcp)** - Browser automation via Model Context Protocol for AI assistants.
 
@@ -60,7 +72,7 @@ Configuration in [.vscode/mcp.json](.vscode/mcp.json) - enables GitHub Copilot C
 - `interface/` - Page objects and API helper functions
   - `api/` - API endpoints, models, schemas, and helpers
   - `ui/` - Page Object Models for UI testing
-- `specs/` - Test specifications for AI agentsP
+- `tests/fixtures/` - Page objects scoped to individual Playwright tests
 - `config.ts` - Environment configuration
 
 ## Running Tests
@@ -90,41 +102,39 @@ npm run test -- --project=API
 ```
 
 ## Test Reports
-[Install Allure reports](https://allurereport.org/docs/v2/install-for-nodejs/)
+
+Playwright reports progress in the terminal and writes raw Allure results. Generate a standalone HTML report with [Allure 3](https://allurereport.org/docs/v3/) (no Java required):
 
 ```bash
-npm install -g allure-commandline
+# Docker run
+TEST_ARTIFACTS_DIR=results npx --yes allure@3.34.1 generate
+
+# Host run
+npx --yes allure@3.34.1 generate
 ```
 
-check version
-```bash
-allure --version
-```
-
-Generate reports
-```bash
-allure serve
-```
+Open `results/allure-report/index.html` for a Docker run, or `allure-report/index.html` for a host run. Allure appends raw results across runs. Move or remove the previous `allure-results` directory before running tests if you want the report to contain only the latest run.
 
 ## Environment Configuration
 
-Switch environments via `.env` file:
+For host-based runs, choose an environment in `.env` or set `ENV` in the shell:
 
 ```bash
-ENV=PROD   # https://quickpizza.grafana.com (default)
-ENV=LOCAL  # http://localhost:3333 (requires Docker)
+ENV=LOCAL  # http://localhost:3333 (repository .env)
+ENV=PROD   # https://quickpizza.grafana.com (fallback when ENV is unset)
 ```
 
-URLs managed in [config.ts](config.ts).
+Set `QUICKPIZZA_BASE_URL` to an HTTP(S) origin to override both presets, for example `http://localhost:3334` when using a different host port. The Compose runner sets this automatically to `http://quickpizza:3333`.
 
-### Running Local QuickPizza
+Authenticated API tests use QuickPizza's built-in demo token by default. For your own QuickPizza instance, set `QUICKPIZZA_API_TOKEN` in the shell. Use the local instance for tests that create accounts or save ratings.
+
+### Running only QuickPizza in Docker
 
 ```bash
-cd docker
-docker compose up -d
+docker compose -f docker/docker-compose.yml up -d quickpizza
 ```
 
-Starts QuickPizza on `http://localhost:3333`.
+This starts QuickPizza at `http://localhost:3333` for host-based tests or manual use.
 
 ## Test Coverage
 
@@ -147,8 +157,8 @@ Starts QuickPizza on `http://localhost:3333`.
 **UI Tests** (`tests/ui/`)
 
 - Pizza recommendation generation
-- Advanced filtering
-- User authentication
+- Advanced filtering, including the options sent by the browser
+- User authentication and a saved rating tied to the recommended pizza
 - Navigation and footer
 - Homepage functionality
 
@@ -156,4 +166,4 @@ Starts QuickPizza on `http://localhost:3333`.
 
 - User registration and login (API + UI)
 - Login with default and new users
-- Failed login with invalid credentials
+- Failed login with an unknown username or a wrong password for a registered user

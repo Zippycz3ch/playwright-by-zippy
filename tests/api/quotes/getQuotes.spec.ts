@@ -1,19 +1,6 @@
-// tests/API/quotesRefactor.spec.ts
 import { test } from '@playwright/test';
-import { getQuotes } from "../../../interface/api/ep/quotes/getQuotesBasic"
-import { adminAccount } from '../../../interface/api/common/accounts';
-import { getQuotesContext } from '../../../interface/api/ep/quotes/getQuotesContext';
+import { getQuotes } from '../../../interface/api/ep/quotes/getQuotes';
 
-test.describe("GET /api/quotes", { tag: ["@api"] }, () => {
-    test('Basic - GET /api/quotes returns quotes', async ({ }) => {
-        await test.step('Send GET /api/quotes request', async () => {
-            await getQuotes(adminAccount);
-        });
-    });
-
-    test('Context - GET /api/quotes returns quotes', async ({ }) => {
-        await test.step('Send GET /api/quotes request', async () => {
-            await getQuotesContext(adminAccount, '200');
-        });
-    });
+test('GET /api/quotes returns quotes without credentials', { tag: '@api' }, async () => {
+    await getQuotes();
 });

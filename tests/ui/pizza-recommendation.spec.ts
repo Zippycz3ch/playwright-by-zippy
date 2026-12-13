@@ -1,70 +1,38 @@
-// spec: specs/quickpizza-ui.plan.md
-// seed: tests/ui/seed.spec.ts
+import { test, expect } from '../fixtures/quickpizza';
 
-import { test, expect } from '@playwright/test';
-import { QuickPizzaHomepage } from '../../interface/ui/homepage';
-
-test.describe('Pizza Recommendation Generation', () => {
-    let pizzaPage: QuickPizzaHomepage;
-
-    test.beforeEach(async ({ page }) => {
-        pizzaPage = new QuickPizzaHomepage(page);
+test.describe('Pizza recommendations', () => {
+    test.beforeEach(async ({ homepage }) => {
+        await homepage.navigate();
     });
 
-    test('Generate Basic Pizza Recommendation', async ({ page }) => {
-        await test.step('Navigate to QuickPizza homepage', async () => {
-            await pizzaPage.navigate();
-        });
+    test('Shows recommendation details and rating controls', async ({ homepage }) => {
+        await homepage.pizzaButton.click();
 
-        await test.step('Click on the Pizza, Please! button', async () => {
-            await pizzaPage.clickPizzaButton();
-        });
-
-        await test.step('Verify pizza recommendation is displayed', async () => {
-            await expect(await pizzaPage.getRecommendationHeading()).toBeVisible();
-        });
-
-        await test.step('Verify all required fields are present', async () => {
-            await expect(page.getByText(/Name:/)).toBeVisible();
-            await expect(page.getByText(/Dough:/)).toBeVisible();
-            await expect(page.getByText(/Ingredients:/)).toBeVisible();
-            await expect(page.getByText(/Tool:/)).toBeVisible();
-            await expect(page.getByText(/Calories per slice:/)).toBeVisible();
-        });
-
-        await test.step('Verify action buttons are visible', async () => {
-            await expect(await pizzaPage.getNoThanksButton()).toBeVisible();
-            await expect(await pizzaPage.getLoveItButton()).toBeVisible();
-        });
+        await expect(homepage.recommendationHeading).toBeVisible();
+        await expect(homepage.recommendedName).toHaveText(/^Name: \S/);
+        await expect(homepage.recommendation.getByText(/^Dough: \S/)).toBeVisible();
+        await expect(homepage.recommendation.getByRole('listitem').first()).toBeVisible();
+        await expect(homepage.recommendation.getByText(/^Tool: \S/)).toBeVisible();
+        await expect(homepage.recommendation.getByText(/^Calories per slice: \d+/)).toBeVisible();
+        await expect(homepage.noThanksButton).toBeVisible();
+        await expect(homepage.loveItButton).toBeVisible();
     });
 
-    test('Generate Multiple Recommendations', async ({ page }) => {
-        await test.step('Navigate to QuickPizza homepage', async () => {
-            await pizzaPage.navigate();
+    test('Can request another recommendation after an anonymous rating attempt', async ({ homepage }) => {
+        await homepage.enableAdvancedOptions();
+
+        await test.step('Generate and decline the first recommendation', async () => {
+            await homepage.customPizzaName.fill('First pizza');
+            await homepage.pizzaButton.click();
+            await expect(homepage.recommendedName).toHaveText('Name: First pizza');
+            await homepage.noThanksButton.click();
+            await expect(homepage.ratingResult).toHaveText('Please log in first.');
         });
 
-        await test.step('Click Pizza, Please! button', async () => {
-            await pizzaPage.clickPizzaButton();
-        });
-
-        await test.step('Get the first pizza name', async () => {
-            const firstPizzaText = await page.getByText(/Name:/).textContent();
-        });
-
-        await test.step('Click No thanks button', async () => {
-            await pizzaPage.clickNoThanks();
-            await page.waitForTimeout(500);
-        });
-
-        await test.step('Generate a new recommendation', async () => {
-            await pizzaPage.clickPizzaButton();
-            const secondPizzaText = await page.getByText(/Name:/).textContent();
-        });
-
-        await test.step('Verify pizza details are still present', async () => {
-            await expect(await pizzaPage.getRecommendationHeading()).toBeVisible();
-            await expect(page.getByText(/Dough:/)).toBeVisible();
-            await expect(page.getByText(/Ingredients:/)).toBeVisible();
+        await test.step('Verify a new recommendation replaces the first', async () => {
+            await homepage.customPizzaName.fill('Second pizza');
+            await homepage.pizzaButton.click();
+            await expect(homepage.recommendedName).toHaveText('Name: Second pizza');
         });
     });
 });

@@ -1,6 +1,6 @@
 # 00-standalone
 
-Fully self-contained test with everything inline - no external helpers or abstractions.
+Standalone example that uses the shared target, demo token, and response schema but no request or assertion helpers.
 
 ## What's included
 
@@ -9,14 +9,14 @@ Fully self-contained test with everything inline - no external helpers or abstra
 - Direct response parsing
 - Direct status code verification
 - Response time assertion
-- Complete JSON schema validation with AJV
-- Allure step structure
+- JSON schema validation directly with AJV
+- Playwright steps visible in the Allure report
 
 ## Purpose
 
 **Level 0: Raw Playwright API Testing**
 
-Demonstrates the foundational level of Playwright - using native JavaScript/TypeScript features (fetch, JSON parsing) with Playwright's test runner and assertions. Shows the complete API testing flow without any custom abstractions:
+Demonstrates native `fetch` and JSON parsing with Playwright's runner and assertions:
 
 - Pure Playwright test structure with `test.describe` and `test.step`
 - Manual request construction and response handling

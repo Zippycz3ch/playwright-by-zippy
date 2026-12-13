@@ -47,7 +47,7 @@ paths:
             example:
               maxCaloriesPerSlice: 800
               mustBeVegetarian: true
-              excludedIngredients: ["anchovies", "bacon"]
+              excludedIngredients: ["Bacon", "Mushrooms"]
               excludedTools: []
               maxNumberOfToppings: 4
               minNumberOfToppings: 2
@@ -64,27 +64,27 @@ paths:
                   id: 1
                   name: "The Savory Margherita"
                   dough:
-                    id: 1
+                    ID: 1
                     name: "Traditional"
                     caloriesPerSlice: 200
                   ingredients:
-                    - id: 1
+                    - ID: 1
                       name: "Extra Virgin Olive Oil"
                       caloriesPerSlice: 120
                       vegetarian: true
-                    - id: 2
+                    - ID: 2
                       name: "San Marzano Tomatoes"
                       caloriesPerSlice: 30
                       vegetarian: true
-                    - id: 3
+                    - ID: 3
                       name: "Buffalo Mozzarella"
                       caloriesPerSlice: 150
                       vegetarian: true
-                    - id: 4
+                    - ID: 4
                       name: "Fresh Basil"
                       caloriesPerSlice: 5
                       vegetarian: true
-                  tool: "Wood Fired Oven"
+                  tool: "Knife"
                 calories: 505
                 vegetarian: true
         '401':
@@ -645,6 +645,7 @@ paths:
       summary: Get pizza quotes
       description: Returns a list of pizza-related quotes
       operationId: getQuotes
+      security: []
       responses:
         '200':
           description: Successful operation
@@ -1149,12 +1150,12 @@ components:
         tool:
           type: string
           description: Tool used to make the pizza
-          example: "Wood Fired Oven"
+          example: "Knife"
 
     Dough:
       type: object
       properties:
-        id:
+        ID:
           type: integer
           format: int64
           example: 1
@@ -1168,7 +1169,7 @@ components:
     Ingredient:
       type: object
       properties:
-        id:
+        ID:
           type: integer
           format: int64
           example: 1
@@ -1222,8 +1223,8 @@ components:
           type: array
           items:
             type: string
-          description: Ingredients to exclude
-          example: ["anchovies", "bacon"]
+          description: Case-sensitive ingredient names from the catalog to exclude
+          example: ["Bacon", "Mushrooms"]
         excludedTools:
           type: array
           items:

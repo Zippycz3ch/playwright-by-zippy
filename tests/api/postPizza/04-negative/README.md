@@ -18,6 +18,6 @@ Demonstrates Playwright testing patterns for error scenarios and security valida
 
 - Testing expected failures (401 Unauthorized)
 - Validating error response structures
-- Security testing with invalid credentials
-- Using context parameters to test different response codes
+- Verifying the authentication error when credentials are absent
+- Omitting the Authorization header for requests with no credentials
 - Demonstrates Playwright's capability for comprehensive API testing beyond happy paths

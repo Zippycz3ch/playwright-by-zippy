@@ -1,85 +1,60 @@
-// spec: specs/quickpizza-ui.plan.md
-// seed: tests/ui/seed.spec.ts
+import { test, expect } from '../fixtures/quickpizza';
 
-import { test, expect } from '@playwright/test';
-import { QuickPizzaHomepage } from '../../interface/ui/homepage';
-
-test.describe('Advanced Pizza Filtering', () => {
-    let pizzaPage: QuickPizzaHomepage;
-
-    test.beforeEach(async ({ page }) => {
-        pizzaPage = new QuickPizzaHomepage(page);
+test.describe('Advanced pizza filtering', () => {
+    test.beforeEach(async ({ homepage }) => {
+        await homepage.navigate();
     });
 
-    test('Enable Advanced Options', async () => {
-        await test.step('Navigate to QuickPizza homepage', async () => {
-            await pizzaPage.navigate();
-        });
+    test('Reveals the available filters when Advanced is enabled', async ({ homepage }) => {
+        await expect(homepage.maxCalories).toBeHidden();
+        await homepage.enableAdvancedOptions();
 
-        await test.step('Click on the Advanced toggle', async () => {
-            await pizzaPage.enableAdvancedOptions();
-        });
-
-        await test.step('Verify advanced options are displayed', async () => {
-            await expect(await pizzaPage.getCaloriesInput()).toBeVisible();
-            await expect(await pizzaPage.getMinToppingsInput()).toBeVisible();
-            await expect(await pizzaPage.getMaxToppingsInput()).toBeVisible();
-        });
-
-        await test.step('Verify Excluded tools listbox', async () => {
-            await expect(await pizzaPage.getExcludedToolsListbox()).toBeVisible();
-        });
-
-        await test.step('Verify Must be vegetarian checkbox', async () => {
-            await expect(await pizzaPage.getVegetarianCheckbox()).toBeVisible();
-        });
-
-        await test.step('Verify Custom Pizza Name textbox', async () => {
-            await expect(await pizzaPage.getCustomPizzaNameInput()).toBeVisible();
-        });
+        await expect(homepage.advancedToggle).toBeChecked();
+        await expect(homepage.maxCalories).toBeVisible();
+        await expect(homepage.minToppings).toBeVisible();
+        await expect(homepage.maxToppings).toBeVisible();
+        await expect(homepage.excludedTools).toBeVisible();
+        await expect(homepage.vegetarianCheckbox).toBeVisible();
+        await expect(homepage.customPizzaName).toBeVisible();
     });
 
-    test('Customize Pizza with Advanced Options', async ({ page }) => {
-        await test.step('Navigate to QuickPizza homepage', async () => {
-            await pizzaPage.navigate();
+    test('Generates a custom pizza using advanced options', async ({ page, homepage }) => {
+        const restrictions = {
+            customName: 'My Custom Pizza',
+            maxCaloriesPerSlice: 600,
+            minNumberOfToppings: 1,
+            maxNumberOfToppings: 4,
+            excludedTools: ['Knife'],
+            mustBeVegetarian: true
+        };
+
+        await test.step('Set recommendation options', async () => {
+            await homepage.enableAdvancedOptions();
+            await homepage.maxCalories.fill(String(restrictions.maxCaloriesPerSlice));
+            await homepage.minToppings.fill(String(restrictions.minNumberOfToppings));
+            await homepage.maxToppings.fill(String(restrictions.maxNumberOfToppings));
+            await homepage.excludedTools.selectOption(restrictions.excludedTools);
+            await homepage.vegetarianCheckbox.check();
+            await homepage.customPizzaName.fill(restrictions.customName);
         });
 
-        await test.step('Enable Advanced toggle', async () => {
-            await pizzaPage.enableAdvancedOptions();
+        await test.step('Verify the browser sends every selected filter', async () => {
+            const [request] = await Promise.all([
+                page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === '/api/pizza'),
+                homepage.pizzaButton.click()
+            ]);
+            expect(request.postDataJSON()).toMatchObject(restrictions);
         });
 
-        await test.step('Set Max Calories to 300', async () => {
-            const maxCaloriesInput = await pizzaPage.getCaloriesInput();
-            await maxCaloriesInput.clear();
-            await maxCaloriesInput.fill('300');
-        });
-
-        await test.step('Set Min Toppings to 3', async () => {
-            const minToppingsInput = await pizzaPage.getMinToppingsInput();
-            await minToppingsInput.clear();
-            await minToppingsInput.fill('3');
-        });
-
-        await test.step('Set Max Toppings to 4', async () => {
-            const maxToppingsInput = await pizzaPage.getMaxToppingsInput();
-            await maxToppingsInput.clear();
-            await maxToppingsInput.fill('4');
-        });
-
-        await test.step('Check Must be vegetarian checkbox', async () => {
-            await (await pizzaPage.getVegetarianCheckbox()).check();
-        });
-
-        await test.step('Enter My Custom Pizza in Custom Pizza Name field', async () => {
-            await (await pizzaPage.getCustomPizzaNameInput()).fill('My Custom Pizza');
-        });
-
-        await test.step('Click Pizza, Please! button', async () => {
-            await pizzaPage.clickPizzaButton();
-        });
-
-        await test.step('Verify pizza recommendation is generated', async () => {
-            await expect(await pizzaPage.getRecommendationHeading()).toBeVisible();
-        });
+        await expect(homepage.recommendedName).toHaveText(`Name: ${restrictions.customName}`);
+        const tool = homepage.recommendation.getByText(/^Tool: \S/);
+        await expect(tool).toBeVisible();
+        for (const excludedTool of restrictions.excludedTools) {
+            await expect(tool).not.toHaveText(`Tool: ${excludedTool}`);
+        }
+        const calories = homepage.recommendation.getByText(/^Calories per slice: \d+$/);
+        await expect(calories).toBeVisible();
+        const text = await calories.innerText();
+        expect(Number(text.split(':')[1]), text).toBeLessThanOrEqual(restrictions.maxCaloriesPerSlice);
     });
 });

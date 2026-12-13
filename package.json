@@ -1,24 +1,27 @@
 {
   "name": "playwright-by-zippy",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Playwright API, browser, and scenario tests for QuickPizza",
   "scripts": {
-    "test": "playwright test --config=playwright.config.ts"
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
   "devDependencies": {
-    "@playwright/test": "^1.57.0",
-    "@types/node": "^25.0.3",
-    "allure-js-commons": "^3.4.3",
-    "allure-playwright": "^3.4.3",
-    "dotenv": "^17.2.3"
+    "@playwright/test": "1.66.0",
+    "@types/node": "^24.19.5",
+    "allure-js-commons": "^3.16.0",
+    "allure-playwright": "^3.16.0",
+    "dotenv": "^18.0.10",
+    "typescript": "^7.0.2"
   },
   "dependencies": {
-    "ajv": "^8.18.0",
+    "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1"
   }
 }

@@ -9,9 +9,10 @@ Data-driven tests using external test case definitions.
 
 Each test case includes:
 
-- Request body (restrictions)
-- Expected status code
+- Optional request body (restrictions)
 - Optional validation function
+
+The endpoint helper always checks HTTP 200, the response time, and the schema before passing the typed response to the case's validator.
 
 ## Purpose
 
@@ -32,8 +33,7 @@ Add to `pizzaExpectations` array in `pizzaExpectations.ts`:
 ```typescript
 {
     name: 'Your test name',
-    body: { /* restrictions */ },
-    expectedStatus: '200',
+    restrictions: { /* restrictions */ },
     validate: (data) => { /* assertions */ }
 }
 ```

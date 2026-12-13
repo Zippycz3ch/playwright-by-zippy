@@ -16,6 +16,10 @@ Tests for all restriction parameters:
 
 Each test includes explicit validation of the constraint being tested.
 
+Calorie checks recompute the total from the returned ingredients and verify both the advertised total and the requested cap.
+
+QuickPizza adds three base ingredients before selecting toppings and removes duplicates before returning the pizza. The topping-count checks exclude the base ingredients and use a minimum of one because the number of selections may differ from the number of distinct toppings returned.
+
 ## Purpose
 
 **Level 2: Explicit Validation Patterns**
